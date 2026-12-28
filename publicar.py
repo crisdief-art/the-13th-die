@@ -51,7 +51,7 @@ def main():
         if not i or i[0]["snippet"]["channelId"] != c[0]["id"]: raise SystemExit("Video nao encontrado neste canal. Nada foi alterado.")
         yt.videos().update(part="snippet", body={"id": v["id"], "snippet": {"title": v["titulo"], "description": v["descricao"], "tags": v["tags"], "categoryId": "24", "defaultLanguage": "en", "defaultAudioLanguage": "en"}}).execute()
         st = yt.videos().list(part="status", id=v["id"]).execute()["items"][0]["status"]
-        novo = {"privacyStatus": st["privacyStatus"], "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
+        novo = {"privacyStatus": st["privacyStatus"], "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True, "embeddable": True, "publicStatsViewable": True, "license": "youtube"}
         if st.get("publishAt"): novo["publishAt"] = st["publishAt"]   # mantem a estreia
         r = yt.videos().update(part="status", body={"id": v["id"], "status": novo}).execute(); print("Selo na resposta:", r["status"])
         d = yt.videos().list(part="snippet,status", id=v["id"]).execute()["items"][0]; b = yt.channels().list(part="brandingSettings", id=c[0]["id"]).execute()["items"][0]["brandingSettings"]["channel"].get("description", "")
