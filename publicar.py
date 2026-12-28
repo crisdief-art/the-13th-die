@@ -1,13 +1,13 @@
 """Robo do The 13th Die (YouTube Shorts).
-publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia) | 'NN texto' (troca so titulo, descricao e tags do video ja enviado, pelo "id" do video.json, e a bio do canal).
+publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'playlists' (uma por temporada) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia) | 'NN texto' (troca so titulo, descricao e tags do video ja enviado, pelo "id" do video.json, e a bio do canal).
 NN e um filme (01, 02...); cNN e uma chamada (c01, c02...).
 Travas: so publica no canal certo, so com "aprovado": true no video.json e nunca repete um titulo que ja esta no canal."""
-import json, os, re, subprocess
+import json, os, re, subprocess, time
 CANAL = "the13thdie"
 CHAVES = '"horror short film" "psychological horror" "scary stories" "time paradox" "sci-fi horror" "microfilm" "plot twist"'
 def ler_ordem(texto):
     o = texto.split()
-    if o == ["conferir"]: return None, "conferir"
+    if o in (["conferir"], ["playlists"]): return None, o[0]
     if len(o) == 2 and re.fullmatch(r"c?\d\d", o[0]) and re.fullmatch(r"teste|publico|texto|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
     raise SystemExit("Ordem invalida em publicar.txt. Nada foi feito.")
 def conferir_filme(arq, v, modo):
@@ -25,6 +25,23 @@ def titulos(yt, canal):
             raise
         r |= {i["snippet"]["title"].strip().lower() for i in l["items"]}; pag = l.get("nextPageToken")
         if not pag: return r
+def playlists(yt, canal, novo=None):
+    """Uma playlist por temporada (temporadas.json), so com os filmes, em ordem; chamadas ficam de fora. Pode rodar varias vezes: nao repete nada. Filme agendado entra ja e aparece para o publico quando estreia."""
+    import glob
+    tem = {x["snippet"]["title"]: x["id"] for x in yt.playlists().list(part="snippet", mine=True, maxResults=50).execute().get("items", [])}
+    filmes = {p.split("/")[1]: json.load(open(p, encoding="utf-8")).get("id") for p in glob.glob("videos/[0-9][0-9]/video.json")}
+    if novo and novo[0] in filmes: filmes[novo[0]] = novo[1]
+    for t in json.load(open("temporadas.json", encoding="utf-8")):
+        lista = [filmes[n] for n in sorted(filmes) if filmes[n] and t["de"] <= int(n) <= t["ate"]]
+        if not lista: continue
+        pid = tem.get(t["nome"])
+        if not pid:
+            pid = yt.playlists().insert(part="snippet,status", body={"snippet": {"title": t["nome"], "description": t["descricao"], "defaultLanguage": "en"}, "status": {"privacyStatus": "public"}}).execute()["id"]; time.sleep(5)
+        ja = {i["contentDetails"]["videoId"] for i in yt.playlistItems().list(part="contentDetails", playlistId=pid, maxResults=50).execute().get("items", [])}
+        for vid in lista:
+            if vid not in ja: yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute(num_retries=3); time.sleep(2)
+        q = yt.playlistItems().list(part="contentDetails", playlistId=pid, maxResults=50).execute().get("items", [])
+        print("Playlist:", t["nome"], "|", len(q), "filme(s) | https://www.youtube.com/playlist?list="+pid)
 def main():
     n, modo = ler_ordem(open("publicar.txt").read())
     e = {k: os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")}
@@ -47,6 +64,7 @@ def main():
         print("Descricao e banner conferidos. Preencheu agora:", mudou)
     except Exception as x: print("Canal nao preenchido:", x)
     if modo == "conferir": return
+    if modo == "playlists": playlists(yt, c[0]["id"]); return
     if modo == "texto":   # mantem a estreia e garante o selo de conteudo sintetico
         v = json.load(open(f"videos/{n}/video.json", encoding="utf-8")); i = yt.videos().list(part="snippet", id=v["id"]).execute().get("items", [])
         if not i or i[0]["snippet"]["channelId"] != c[0]["id"]: raise SystemExit("Video nao encontrado neste canal. Nada foi alterado.")
@@ -65,4 +83,7 @@ def main():
     r = None
     while r is None: _, r = q.next_chunk(num_retries=5)
     print("Enviado:", modo, "https://youtu.be/"+r["id"])
+    if modo != "teste" and n[0] != "c":
+        try: playlists(yt, c[0]["id"], (n, r["id"]))
+        except Exception as x: print("Playlists:", x)
 if __name__ == "__main__": main()
