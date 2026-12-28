@@ -1,5 +1,5 @@
 """Robo do The 13th Die (YouTube Shorts).
-publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia).
+publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia) | 'NN texto' (troca so titulo, descricao e tags do video ja enviado, pelo "id" do video.json, e a bio do canal).
 Travas: so publica no canal certo, so com "aprovado": true no video.json e nunca repete um titulo que ja esta no canal."""
 import json, os, re, subprocess
 CANAL = "the13thdie"
@@ -7,7 +7,7 @@ CHAVES = '"horror short film" "psychological horror" "scary stories" "time parad
 def ler_ordem(texto):
     o = texto.split()
     if o == ["conferir"]: return None, "conferir"
-    if len(o) == 2 and re.fullmatch(r"\d\d", o[0]) and re.fullmatch(r"teste|publico|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
+    if len(o) == 2 and re.fullmatch(r"\d\d", o[0]) and re.fullmatch(r"teste|publico|texto|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
     raise SystemExit("Ordem invalida em publicar.txt. Nada foi feito.")
 def conferir_filme(arq, v, modo):
     if modo != "teste" and v.get("aprovado") is not True: raise SystemExit("Filme ainda nao aprovado. Nada foi publicado.")
@@ -39,13 +39,19 @@ def main():
     try:   # so preenche o que estiver vazio
         b = c[0]["brandingSettings"]; k = b.setdefault("channel", {}); mudou = False
         for campo, valor in (("description", open("bio-youtube.txt", encoding="utf-8").read().strip()), ("keywords", CHAVES)):
-            if not k.get(campo): k[campo] = valor; mudou = True
+            if not k.get(campo) or (modo == 'texto' and campo == 'description' and k[campo].strip() != valor): k[campo] = valor; mudou = True
         if not (b.get("image") or {}).get("bannerExternalUrl"):
             b["image"] = {"bannerExternalUrl": yt.channelBanners().insert(media_body=M("banner.jpg", mimetype="image/jpeg")).execute()["url"]}; mudou = True
         if mudou: yt.channels().update(part="brandingSettings", body={"id": c[0]["id"], "brandingSettings": b}).execute()
         print("Descricao e banner conferidos. Preencheu agora:", mudou)
     except Exception as x: print("Canal nao preenchido:", x)
     if modo == "conferir": return
+    if modo == "texto":   # nao mexe em estreia nem no selo de conteudo sintetico
+        v = json.load(open(f"videos/{n}/video.json", encoding="utf-8")); i = yt.videos().list(part="snippet", id=v["id"]).execute().get("items", [])
+        if not i or i[0]["snippet"]["channelId"] != c[0]["id"]: raise SystemExit("Video nao encontrado neste canal. Nada foi alterado.")
+        yt.videos().update(part="snippet", body={"id": v["id"], "snippet": {"title": v["titulo"], "description": v["descricao"], "tags": v["tags"], "categoryId": "24", "defaultLanguage": "en", "defaultAudioLanguage": "en"}}).execute()
+        d = yt.videos().list(part="snippet,status", id=v["id"]).execute()["items"][0]; b = yt.channels().list(part="brandingSettings", id=c[0]["id"]).execute()["items"][0]["brandingSettings"]["channel"].get("description", "")
+        ia = lambda x: bool(re.search(r"\bAI\b", x)); print("Texto conferido | IA no video:", ia(d["snippet"]["description"]), "| IA na bio:", ia(b), "|", d["status"]["privacyStatus"], "| estreia:", d["status"].get("publishAt"), "| envio:", d["status"]["uploadStatus"], "| selo:", d["status"].get("containsSyntheticMedia")); return
     p = f"videos/{n}/"; v = json.load(open(p+"video.json", encoding="utf-8")); conferir_filme(p+"filme.mp4", v, modo)
     if v["titulo"].strip().lower() in titulos(yt, c[0]): raise SystemExit("Este titulo ja esta no canal. Nada foi enviado, para nao repetir.")
     s = {"privacyStatus": "public" if modo == "publico" else "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
