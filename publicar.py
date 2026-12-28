@@ -1,5 +1,6 @@
 """Robo do The 13th Die (YouTube Shorts).
 publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia) | 'NN texto' (troca so titulo, descricao e tags do video ja enviado, pelo "id" do video.json, e a bio do canal).
+NN e um filme (01, 02...); cNN e uma chamada (c01, c02...).
 Travas: so publica no canal certo, so com "aprovado": true no video.json e nunca repete um titulo que ja esta no canal."""
 import json, os, re, subprocess
 CANAL = "the13thdie"
@@ -7,13 +8,13 @@ CHAVES = '"horror short film" "psychological horror" "scary stories" "time parad
 def ler_ordem(texto):
     o = texto.split()
     if o == ["conferir"]: return None, "conferir"
-    if len(o) == 2 and re.fullmatch(r"\d\d", o[0]) and re.fullmatch(r"teste|publico|texto|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
+    if len(o) == 2 and re.fullmatch(r"c?\d\d", o[0]) and re.fullmatch(r"teste|publico|texto|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
     raise SystemExit("Ordem invalida em publicar.txt. Nada foi feito.")
 def conferir_filme(arq, v, modo):
     if modo != "teste" and v.get("aprovado") is not True: raise SystemExit("Filme ainda nao aprovado. Nada foi publicado.")
     d = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", arq]))
     i = next(s for s in d["streams"] if s["codec_type"] == "video"); som = any(s["codec_type"] == "audio" for s in d["streams"]); t = float(d["format"]["duration"])
-    if (i["width"], i["height"]) != (1080, 1920) or not som or not 15 <= t <= 180: raise SystemExit(f"Arquivo fora do padrao: {i['width']}x{i['height']}, {t:.0f}s, som: {som}.")
+    if (i["width"], i["height"]) != (1080, 1920) or not som or not 8 <= t <= 180: raise SystemExit(f"Arquivo fora do padrao: {i['width']}x{i['height']}, {t:.0f}s, som: {som}.")
     if not v["titulo"].strip() or len(v["titulo"]) > 100: raise SystemExit("Titulo vazio ou longo demais.")
 def titulos(yt, canal):
     env = canal["contentDetails"]["relatedPlaylists"]["uploads"]; r, pag = set(), None
