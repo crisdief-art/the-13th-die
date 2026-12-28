@@ -1,6 +1,8 @@
 name: publicar
 on:
   workflow_dispatch:
+    inputs:
+      ordem: {description: 'So leitura', type: choice, options: [conferir, numeros, playlists], default: conferir}
   push: {branches: [main], paths: [publicar.txt]}
 permissions: {contents: read}
 concurrency: publicar
@@ -16,6 +18,7 @@ jobs:
           python publicar.py 2>&1 | tee saida.txt; R=${PIPESTATUS[0]}
           echo "::notice::$(tail -5 saida.txt | tr '\n' ' ')"; exit $R
         env:
+          ORDEM: ${{ inputs.ordem }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}

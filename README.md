@@ -12,3 +12,6 @@ Robo do canal The 13th Die (YouTube Shorts): microfilmes de suspense, terror psi
 - Dado: 01 = 1, 02 = 13, 03 = 7.
 - Ritmo: filmes seg e qui, chamadas de vespera dom e qua, chamadas de pergunta ter e sex, 20h de Brasilia, YouTube e TikTok (@the13thdie, pelo Zernio).
 - Depois de publicar, gravar o "id" no video.json.
+- Numeros da semana: gh workflow run publicar -R crisdief-art/the-13th-die -f ordem=numeros (so leitura; ler no log as linhas NUMEROS).
+- Producao: producao/ tem as receitas (monta-NN.sh, legenda-NN.ass, chamadas*.sh), a cena 3D do dado (dado/; trocar o primeiro numero da lista nums) e as fontes. Os caminhos dos scripts sao do ambiente onde foram feitos: adaptar. material-03 = cenas, vozes e trilha do filme 03, para a chamada de pergunta de 05/01/2027. Trilhas: Made with ElevenMusic.
+- Sons: so usar os sons das proprias cenas depois de conferir no espectrograma que nao ha fala.

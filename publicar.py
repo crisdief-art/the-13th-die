@@ -1,5 +1,5 @@
 """Robo do The 13th Die (YouTube Shorts).
-publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'playlists' (uma por temporada) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia) | 'NN texto' (troca so titulo, descricao e tags do video ja enviado, pelo "id" do video.json, e a bio do canal).
+publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'playlists' (uma por temporada) | 'numeros' (views, likes e comentarios, so leitura) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia) | 'NN texto' (troca so titulo, descricao e tags do video ja enviado, pelo "id" do video.json, e a bio do canal).
 NN e um filme (01, 02...); cNN e uma chamada (c01, c02...).
 Travas: so publica no canal certo, so com "aprovado": true no video.json e nunca repete um titulo que ja esta no canal."""
 import json, os, re, subprocess, time
@@ -7,7 +7,7 @@ CANAL = "the13thdie"
 CHAVES = '"horror short film" "psychological horror" "scary stories" "time paradox" "sci-fi horror" "microfilm" "plot twist"'
 def ler_ordem(texto):
     o = texto.split()
-    if o in (["conferir"], ["playlists"]): return None, o[0]
+    if o in (["conferir"], ["playlists"], ["numeros"]): return None, o[0]
     if len(o) == 2 and re.fullmatch(r"c?\d\d", o[0]) and re.fullmatch(r"teste|publico|texto|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
     raise SystemExit("Ordem invalida em publicar.txt. Nada foi feito.")
 def conferir_filme(arq, v, modo):
@@ -43,7 +43,7 @@ def playlists(yt, canal, novo=None):
         q = yt.playlistItems().list(part="contentDetails", playlistId=pid, maxResults=50).execute().get("items", [])
         print("Playlist:", t["nome"], "|", len(q), "filme(s) | https://www.youtube.com/playlist?list="+pid)
 def main():
-    n, modo = ler_ordem(open("publicar.txt").read())
+    n, modo = ler_ordem(os.environ.get("ORDEM", "").strip() or open("publicar.txt").read())
     e = {k: os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")}
     falta = [k for k, x in e.items() if not x]
     if falta: print("Chaves que faltam:", ", ".join(falta), "- nada a fazer."); return
@@ -64,6 +64,13 @@ def main():
         print("Descricao e banner conferidos. Preencheu agora:", mudou)
     except Exception as x: print("Canal nao preenchido:", x)
     if modo == "conferir": return
+    if modo == "numeros":   # so leitura
+        import glob
+        ids = {json.load(open(p, encoding="utf-8")).get("id"): p.split("/")[1] for p in sorted(glob.glob("videos/*/video.json"))}; ids.pop(None, None)
+        k = yt.channels().list(part="statistics", id=c[0]["id"]).execute()["items"][0]["statistics"]; print("NUMEROS canal | inscritos", k.get("subscriberCount"), "| views", k.get("viewCount"))
+        for v in yt.videos().list(part="snippet,status,statistics", id=",".join(ids)).execute()["items"]:
+            z = v["statistics"]; print("NUMEROS", ids[v["id"]], "|", v["status"]["privacyStatus"], "|", v["status"].get("publishAt") or v["snippet"]["publishedAt"], "| views", z.get("viewCount", 0), "| likes", z.get("likeCount", 0), "| comentarios", z.get("commentCount", 0), "|", v["snippet"]["title"])
+        return
     if modo == "playlists": playlists(yt, c[0]["id"]); return
     if modo == "texto":   # mantem a estreia e garante o selo de conteudo sintetico
         v = json.load(open(f"videos/{n}/video.json", encoding="utf-8")); i = yt.videos().list(part="snippet", id=v["id"]).execute().get("items", [])
