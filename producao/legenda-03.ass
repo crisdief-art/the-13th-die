@@ -1,0 +1,48 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV
+Style: L,Cinzel700,100,&H00E6EEF4,&H00000000,&H80000000,0,1,5,3,5,60,60,0
+Style: M,Cinzel700,40,&H78E6EEF4,&HA0000000,&HFF000000,0,1,2,0,8,60,60,215
+Style: T,Cinzel900,160,&H00E6EEF4,&H00000000,&HFF000000,0,1,0,0,5,60,60,0
+Style: S,Cinzel700,46,&H00A8B8C9,&H00000000,&HFF000000,0,1,0,0,5,60,60,0
+Style: C,DejaVu Sans Mono,50,&H00F0F0F0,&H00000000,&H80000000,0,1,2,0,7,60,60,0
+[Events]
+Format: Layer,Start,End,Style,Text
+Dialogue: 1,0:00:02.55,0:00:04.00,L,{\pos(540,1330)\fad(80,80)}Camera thirteen
+Dialogue: 1,0:00:04.00,0:00:05.70,L,{\pos(540,1330)\fad(80,80)}showed a woman\Nin the elevator.
+Dialogue: 1,0:00:07.80,0:00:09.70,L,{\pos(540,1330)\fad(80,80)}{\c&H2E4AFF&}She wasn't alone.
+Dialogue: 1,0:00:10.30,0:00:11.75,L,{\pos(540,1330)\fad(80,80)}I ran down.
+Dialogue: 1,0:00:12.00,0:00:13.90,L,{\pos(540,1330)\fad(80,80)}The elevator\Nwas empty.
+Dialogue: 1,0:00:16.45,0:00:17.40,L,{\pos(540,1330)\fad(80,80)}Then I checked
+Dialogue: 1,0:00:17.40,0:00:18.80,L,{\pos(540,1330)\fad(80,80)}the camera again.
+Dialogue: 1,0:00:22.00,0:00:22.85,L,{\pos(540,1330)\fad(80,80)}It was showing
+Dialogue: 1,0:00:22.85,0:00:24.20,L,{\pos(540,1330)\fad(80,80)}{\c&H2E4AFF&}me.
+Dialogue: 0,0:00:05.04,0:00:06.04,C,{\pos(60,330)}{\c&H2E4AFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:05.04,0:00:06.04,C,{\an9\pos(1020,330)}03:07:09
+Dialogue: 0,0:00:06.04,0:00:07.04,C,{\pos(60,330)}{\alpha&HFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:06.04,0:00:07.04,C,{\an9\pos(1020,330)}03:07:10
+Dialogue: 0,0:00:07.04,0:00:08.04,C,{\pos(60,330)}{\c&H2E4AFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:07.04,0:00:08.04,C,{\an9\pos(1020,330)}03:07:11
+Dialogue: 0,0:00:08.04,0:00:09.04,C,{\pos(60,330)}{\alpha&HFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:08.04,0:00:09.04,C,{\an9\pos(1020,330)}03:07:12
+Dialogue: 0,0:00:09.04,0:00:09.96,C,{\pos(60,330)}{\c&H2E4AFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:09.04,0:00:09.96,C,{\an9\pos(1020,330)}03:07:13
+Dialogue: 0,0:00:20.00,0:00:21.00,C,{\pos(60,330)}{\c&H2E4AFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:20.00,0:00:21.00,C,{\an9\pos(1020,330)}03:13:07
+Dialogue: 0,0:00:21.00,0:00:22.00,C,{\pos(60,330)}{\alpha&HFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:21.00,0:00:22.00,C,{\an9\pos(1020,330)}03:13:08
+Dialogue: 0,0:00:22.00,0:00:23.00,C,{\pos(60,330)}{\c&H2E4AFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:22.00,0:00:23.00,C,{\an9\pos(1020,330)}03:13:09
+Dialogue: 0,0:00:23.00,0:00:24.00,C,{\pos(60,330)}{\alpha&HFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:23.00,0:00:24.00,C,{\an9\pos(1020,330)}03:13:10
+Dialogue: 0,0:00:24.00,0:00:25.00,C,{\pos(60,330)}{\c&H2E4AFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:24.00,0:00:25.00,C,{\an9\pos(1020,330)}03:13:11
+Dialogue: 0,0:00:25.00,0:00:25.92,C,{\pos(60,330)}{\alpha&HFF&}●{\c&HF0F0F0&\alpha&H00&} CAM 13
+Dialogue: 0,0:00:25.00,0:00:25.92,C,{\an9\pos(1020,330)}03:13:12
+Dialogue: 0,0:00:01.92,0:00:25.90,M,THE 13TH DIE
+Dialogue: 1,0:00:25.98,0:00:27.75,T,{\pos(540,900)\fad(120,100)}THE {\c&H2E4AFF&}13TH{\c&HE6EEF4&}\NDIE
+Dialogue: 1,0:00:26.15,0:00:27.75,S,{\pos(540,1110)\fad(150,100)}EVERY ROLL CHANGES REALITY
