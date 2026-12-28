@@ -1,0 +1,57 @@
+"""Robo do The 13th Die (YouTube Shorts).
+publicar.txt diz o que fazer: 'conferir' (so confere a chave e o canal) | 'NN teste' (privado) | 'NN publico' | 'NN 2027-01-04T20:00' (agendado, Brasilia).
+Travas: so publica no canal certo, so com "aprovado": true no video.json e nunca repete um titulo que ja esta no canal."""
+import json, os, re, subprocess
+CANAL = "the13thdie"
+CHAVES = '"horror short film" "psychological horror" "scary stories" "time paradox" "sci-fi horror" "microfilm" "plot twist"'
+def ler_ordem(texto):
+    o = texto.split()
+    if o == ["conferir"]: return None, "conferir"
+    if len(o) == 2 and re.fullmatch(r"\d\d", o[0]) and re.fullmatch(r"teste|publico|\d{4}-\d\d-\d\dT\d\d:\d\d", o[1]): return o[0], o[1]
+    raise SystemExit("Ordem invalida em publicar.txt. Nada foi feito.")
+def conferir_filme(arq, v, modo):
+    if modo != "teste" and v.get("aprovado") is not True: raise SystemExit("Filme ainda nao aprovado. Nada foi publicado.")
+    d = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", arq]))
+    i = next(s for s in d["streams"] if s["codec_type"] == "video"); som = any(s["codec_type"] == "audio" for s in d["streams"]); t = float(d["format"]["duration"])
+    if (i["width"], i["height"]) != (1080, 1920) or not som or not 15 <= t <= 180: raise SystemExit(f"Arquivo fora do padrao: {i['width']}x{i['height']}, {t:.0f}s, som: {som}.")
+    if not v["titulo"].strip() or len(v["titulo"]) > 100: raise SystemExit("Titulo vazio ou longo demais.")
+def titulos(yt, canal):
+    env = canal["contentDetails"]["relatedPlaylists"]["uploads"]; r, pag = set(), None
+    while True:
+        try: l = yt.playlistItems().list(part="snippet", playlistId=env, maxResults=50, pageToken=pag).execute()
+        except Exception as x:
+            if "playlistNotFound" in str(x): return r   # canal ainda sem videos
+            raise
+        r |= {i["snippet"]["title"].strip().lower() for i in l["items"]}; pag = l.get("nextPageToken")
+        if not pag: return r
+def main():
+    n, modo = ler_ordem(open("publicar.txt").read())
+    e = {k: os.environ.get(k, "").strip() for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN")}
+    falta = [k for k, x in e.items() if not x]
+    if falta: print("Chaves que faltam:", ", ".join(falta), "- nada a fazer."); return
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+    from googleapiclient.http import MediaFileUpload as M
+    yt = build("youtube", "v3", credentials=Credentials(None, refresh_token=e["YT_REFRESH_TOKEN"], client_id=e["YT_CLIENT_ID"], client_secret=e["YT_CLIENT_SECRET"], token_uri="https://oauth2.googleapis.com/token"))
+    c = yt.channels().list(part="snippet,brandingSettings,contentDetails", mine=True).execute().get("items", []); nome = c[0]["snippet"]["title"] if c else "nenhum"
+    if re.sub(r"[^a-z0-9]", "", nome.lower()) != CANAL: raise SystemExit(f"A chave abre '{nome}', nao o The 13th Die. Nada foi feito.")
+    print("Canal OK:", nome, c[0]["snippet"].get("customUrl", ""))
+    try:   # so preenche o que estiver vazio
+        b = c[0]["brandingSettings"]; k = b.setdefault("channel", {}); mudou = False
+        for campo, valor in (("description", open("bio-youtube.txt", encoding="utf-8").read().strip()), ("keywords", CHAVES)):
+            if not k.get(campo): k[campo] = valor; mudou = True
+        if not (b.get("image") or {}).get("bannerExternalUrl"):
+            b["image"] = {"bannerExternalUrl": yt.channelBanners().insert(media_body=M("banner.jpg", mimetype="image/jpeg")).execute()["url"]}; mudou = True
+        if mudou: yt.channels().update(part="brandingSettings", body={"id": c[0]["id"], "brandingSettings": b}).execute()
+        print("Descricao e banner conferidos. Preencheu agora:", mudou)
+    except Exception as x: print("Canal nao preenchido:", x)
+    if modo == "conferir": return
+    p = f"videos/{n}/"; v = json.load(open(p+"video.json", encoding="utf-8")); conferir_filme(p+"filme.mp4", v, modo)
+    if v["titulo"].strip().lower() in titulos(yt, c[0]): raise SystemExit("Este titulo ja esta no canal. Nada foi enviado, para nao repetir.")
+    s = {"privacyStatus": "public" if modo == "publico" else "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
+    if modo[0] == "2": s["publishAt"] = modo+":00-03:00"
+    q = yt.videos().insert(part="snippet,status", body={"snippet": {"title": v["titulo"], "description": v["descricao"], "tags": v["tags"], "categoryId": "24", "defaultLanguage": "en", "defaultAudioLanguage": "en"}, "status": s}, media_body=M(p+"filme.mp4", mimetype="video/mp4", chunksize=8 << 20, resumable=True))
+    r = None
+    while r is None: _, r = q.next_chunk(num_retries=5)
+    print("Enviado:", modo, "https://youtu.be/"+r["id"])
+if __name__ == "__main__": main()
